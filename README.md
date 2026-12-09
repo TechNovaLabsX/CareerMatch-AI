@@ -1,5 +1,10 @@
 # CareerMatch AI
 
+## Live site and project report
+
+- [Open the live Vercel website](https://careermatch-ai-mocha.vercel.app/)
+- [Download the Word project report](./docs/Project-Documentation.docx?raw=true)
+
 Developed by Mr E HEMANATHAN
 
 Local résumé-to-job keyword comparison with prioritized skills, matching excerpts, a gap checklist, and baseline comparison.
