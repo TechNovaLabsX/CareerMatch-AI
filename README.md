@@ -1,5 +1,7 @@
 # CareerMatch AI
 
+Developed by Mr E HEMANATHAN
+
 Local résumé-to-job keyword comparison with prioritized skills, matching excerpts, a gap checklist, and baseline comparison.
 
 [Open the GitHub Pages preview](https://technovalabsx.github.io/CareerMatch-AI/)
@@ -71,9 +73,13 @@ For the Python command, open `http://localhost:8000`. Python serves the files on
 
 ## How to use
 
-1. Paste a résumé and job description; add optional relevant requirements.
+1. Load the optional fictional sample or paste a résumé and job description; add optional relevant requirements.
 2. Compare skills and review excerpts or gaps. Prioritize important terms and pin a baseline if helpful.
 3. Update genuine résumé evidence and rerun the comparison; save a report only if wanted.
+
+## Tests
+
+Run `node --test app.test.js` with a current Node.js version. These tests cover regression logic and simulated DOM events; they do not replace browser testing.
 
 ## Scope and data notes
 
