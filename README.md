@@ -3,7 +3,7 @@
 ## Live site and project report
 
 - [Open the live Vercel website](https://careermatch-ai-mocha.vercel.app/)
-- [Download the Word project report](./docs/Project-Documentation.docx?raw=true)
+- [Download the Word project report](./docs/CareerMatch%20AI.docx?raw=true)
 
 Developed by Mr E HEMANATHAN
 
