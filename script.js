@@ -45,3 +45,53 @@ for(const id of ['resume','job','extra'])$(id).addEventListener('input',()=>{if(
 $('pin').onclick=()=>{if(stale||!active.length)return;baseline=active.map(({key,found})=>({key,found}));showBaseline();$('status').textContent='Baseline pinned in this tab.'}
 $('unpin').onclick=()=>{baseline=null;showBaseline();$('pin').focus()};
 $('export-coverage').onclick=()=>{if(stale||!active.length)return;const lines=['CareerMatch keyword review','Not a hiring assessment. Résumé and job text are omitted. Custom requirement labels may be included.',$('score').textContent,$('weighted').textContent,$('baseline').textContent,'',...active.map(row=>[row.name,row.found?'Found':'Not detected',important.has(row.key)?'Essential':'Standard',!row.found&&reviewed.has(row.key)?'Reviewed':''].filter(Boolean).join(' | '))];const url=URL.createObjectURL(new Blob([lines.join('\n')],{type:'text/plain;charset=utf-8'}));const a=document.createElement('a');a.href=url;a.download='careermatch-review.txt';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000)};
+
+const planLabels={clarify:'Clarify evidence I already have',leave:'Leave this off my résumé',learn:'Set a learning goal'};
+const revisionPlans=new Map();
+function selectedPlanRow(){return active.find(row=>row.key===$('plan-term').value)}
+function loadPlanFields(){
+ const row=selectedPlanRow(),saved=row?revisionPlans.get(row.key):null;
+ $('plan-action').value=saved?.action||'clarify';
+ $('plan-note').value=saved?.note||'';
+ $('plan-remove').disabled=!saved||stale;
+}
+function updatePlanList(){
+ const list=$('plan-items');
+ list.replaceChildren();
+ for(const row of active){
+  const plan=revisionPlans.get(row.key);
+  if(!plan)continue;
+  const item=document.createElement('li');
+  item.textContent=row.name+': '+planLabels[plan.action]+(plan.note?' — '+plan.note:'');
+  list.append(item);
+ }
+ if(!list.children.length){const shown=document.createElement('li');shown.textContent='No saved actions for these terms yet.';list.append(shown);}
+}
+function refreshPlanner(){
+ const select=$('plan-term'),previous=select.value;
+ select.replaceChildren();
+ for(const row of active){
+  const option=document.createElement('option');option.value=row.key;option.textContent=row.name;select.append(option);
+ }
+ select.value=active.some(row=>row.key===previous)?previous:active[0]?.key||'';
+ $('plan-controls').disabled=stale||!active.length;
+ loadPlanFields();updatePlanList();
+ $('planner-status').textContent=stale?'Compare again to edit your plan.':active.length?'Choose a term to make a plan.':'No terms to plan yet.';
+}
+$('plan-term').addEventListener('change',loadPlanFields);
+$('revision-plan').addEventListener('submit',event=>{
+ event.preventDefault();
+ const row=selectedPlanRow(),action=$('plan-action').value,note=$('plan-note').value.trim().slice(0,240);
+ if(stale||!row||!Object.hasOwn(planLabels,action))return;
+ revisionPlans.set(row.key,{action,note});loadPlanFields();updatePlanList();
+ $('planner-status').textContent='Saved next action for '+row.name+'.';
+});
+$('plan-remove').onclick=()=>{
+ const row=selectedPlanRow();if(stale||!row||!revisionPlans.delete(row.key))return;
+ loadPlanFields();updatePlanList();$('planner-status').textContent='Removed saved action for '+row.name+'.';$('plan-action').focus();
+};
+$('compare').addEventListener('submit',refreshPlanner);
+$('compare').addEventListener('reset',()=>{revisionPlans.clear();refreshPlanner()});
+for(const id of ['resume','job','extra'])$(id).addEventListener('input',()=>{
+ if(!$('output').hidden&&stale){$('plan-controls').disabled=true;$('planner-status').textContent='Inputs changed. Compare again to edit your plan.';}
+});

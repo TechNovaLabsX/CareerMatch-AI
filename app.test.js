@@ -38,3 +38,29 @@ test('sample load cannot erase typed work without consent',()=>{
  const accept=setup(true);accept.get('resume').value='Old draft';accept.get('example').onclick();
  assert.match(accept.get('resume').value,/TypeScript/);
 });
+
+test('guided revision plan stays private, blocks stale edits, and clears',()=>{
+ const {doc,get}=mockDocument();
+ const api=Function('document','window',source+'\nreturn {revisionPlans};')(doc,{confirm:()=>true});
+ get('example').onclick();
+ get('plan-term').value='accessibility';get('plan-term').emit('change');
+ get('plan-action').value='clarify';get('plan-note').value='Describe the fictional keyboard test';
+ get('revision-plan').emit('submit',{preventDefault(){}});
+ assert.deepEqual(api.revisionPlans.get('accessibility'),{action:'clarify',note:'Describe the fictional keyboard test'});
+ assert.match(get('planner-status').textContent,/Saved next action/);
+ get('resume').emit('input');
+ assert.equal(get('plan-controls').disabled,true);
+ get('plan-note').value='Do not save while stale';get('revision-plan').emit('submit',{preventDefault(){}});
+ assert.equal(api.revisionPlans.get('accessibility').note,'Describe the fictional keyboard test');
+ get('compare').emit('reset');
+ assert.equal(api.revisionPlans.size,0);
+});
+test('guided plan reopening restores edits and allows removal',()=>{
+ const {doc,get}=mockDocument();
+ const api=Function('document','window',source+'\nreturn {revisionPlans};')(doc,{confirm:()=>true});
+ get('example').onclick();get('plan-term').value='docker';get('plan-term').emit('change');
+ get('plan-action').value='learn';get('plan-note').value='Read a tutorial';get('revision-plan').emit('submit',{preventDefault(){}});
+ get('plan-term').value='react';get('plan-term').emit('change');assert.equal(get('plan-note').value,'');
+ get('plan-term').value='docker';get('plan-term').emit('change');assert.equal(get('plan-note').value,'Read a tutorial');
+ get('plan-remove').onclick();assert.equal(api.revisionPlans.has('docker'),false);
+});
