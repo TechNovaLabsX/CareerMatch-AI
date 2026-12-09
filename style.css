@@ -2,3 +2,4 @@
 #extra{min-height:3rem}
 
 .activity-card{margin:1.5rem 0;padding:1rem;border:1px solid #d6e2ef;border-radius:.7rem;background:#f5f9ff}.activity-card fieldset{min-width:0}.activity-card li{overflow-wrap:anywhere}.activity-card input{width:100%;box-sizing:border-box}
+.wrap-preview{white-space:pre-wrap;overflow-wrap:anywhere}.activity-card button:disabled{opacity:.65;cursor:not-allowed}

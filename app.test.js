@@ -64,3 +64,48 @@ test('guided plan reopening restores edits and allows removal',()=>{
  get('plan-term').value='docker';get('plan-term').emit('change');assert.equal(get('plan-note').value,'Read a tutorial');
  get('plan-remove').onclick();assert.equal(api.revisionPlans.has('docker'),false);
 });
+
+test('requirement finder preserves classification and focuses useful job traces',()=>{
+ const {doc,get}=mockDocument();
+ const api=Function('document','window',source+'\nreturn {filteredRequirements};')(doc,{confirm:()=>true});
+ get('example').onclick();get('term-filter').value='Docker';get('term-filter').emit('input');
+ assert.match(get('trace-count').textContent,/Showing 1 of 7/);
+ assert.match(get('trace-list').children[0].textContent,/Docker · Not detected —.*REST APIs and Docker/);
+ get('term-scope').value='found';get('term-scope').emit('change');
+ assert.match(get('trace-count').textContent,/Showing 0 of 7/);
+ assert.equal(api.filteredRequirements([{key:'a',name:'A',found:false}], '', 'essential', new Set(['a'])).length,1);
+});
+test('alternate comparison uses the same job and does not recategorize the first draft',()=>{
+ const {doc,get}=mockDocument();const api=Function('document','window',source+'\nreturn {compareAlternates};')(doc,{confirm:()=>true});
+ const out=api.compareAlternates('React','React and Docker','React and Docker','');
+ assert.deepEqual(out.gains,['Docker']);assert.deepEqual(out.losses,[]);assert.equal(out.base.total,out.other.total);
+ get('example').onclick();const first=get('resume').value;get('alternate-resume').value=first+' Used Docker in a fictional test.';
+ get('alternate-compare').onclick();assert.match(get('alternate-result').textContent,/First draft: 4 \/ 7; alternate: 5 \/ 7/);assert.equal(get('resume').value,first);
+ get('alternate-resume').emit('input');assert.match(get('alternate-result').textContent,/Run this comparison/);
+});
+test('shareable shortlist includes actions but not private reminders',()=>{
+ const {doc,get}=mockDocument();
+ Function('document','window',source)(doc,{confirm:()=>true});get('example').onclick();
+ get('plan-term').value='docker';get('plan-action').value='learn';get('plan-note').value='PRIVATE fictional reminder';
+ get('revision-plan').emit('submit',{preventDefault(){}});
+ assert.match(get('shortlist-preview').textContent,/Docker: Set a learning goal/);
+ assert.doesNotMatch(get('shortlist-preview').textContent,/PRIVATE/);
+ get('resume').emit('input');assert.equal(get('shortlist-download').disabled,true);
+});
+test('workspace rejects invalid fields and restores valid synthetic drafts only with consent',async()=>{
+ const {doc,get}=mockDocument();let approve=false;
+ const api=Function('document','window',source+'\nreturn {validatedWorkspace,workspaceSnapshot};')(doc,{confirm:()=>approve});
+ const snapshot={format:'careermatch-workspace-v1',resume:'React in a fictional project',job:'React and Docker',extra:'',alternate:'Docker in a fictional project',priorities:['docker'],reviewed:[],plans:[['docker','learn','Local reminder']]};
+ assert.throws(()=>api.validatedWorkspace({...snapshot,plans:[['docker','unknown','note']]}),/Invalid action plan/);
+ get('resume').value='Keep me';get('workspace-file').files=[{size:500,text:async()=>JSON.stringify(snapshot)}];
+ await get('workspace-load').onclick();assert.equal(get('resume').value,'Keep me');
+ approve=true;await get('workspace-load').onclick();assert.equal(get('resume').value,snapshot.resume);
+ assert.deepEqual(api.workspaceSnapshot().plans,snapshot.plans);
+});
+test('workspace restore does not overwrite a draft edited during the read',async()=>{
+ const {doc,get}=mockDocument();Function('document','window',source)(doc,{confirm:()=>true});
+ let resolve;get('workspace-file').files=[{size:200,text:()=>new Promise(r=>{resolve=r})}];
+ const read=get('workspace-load').onclick();get('resume').value='New fictional draft';get('resume').emit('input');
+ resolve(JSON.stringify({format:'careermatch-workspace-v1',resume:'Old',job:'React',extra:'',alternate:'',priorities:[],reviewed:[],plans:[]}));
+ await read;assert.equal(get('resume').value,'New fictional draft');assert.match(get('workspace-status').textContent,/Draft changed/);
+});
